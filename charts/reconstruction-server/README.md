@@ -171,18 +171,28 @@ This expects secrets named `recon-prod-0`, `recon-prod-1`, etc.
 
 ## Optional KEDA autoscaling
 
-Off by default (`keda.enabled: false`). When enabled, the chart creates a KEDA `ScaledObject` that polls DMS `GET /v1/metrics` and scales the StatefulSet. Install [KEDA](https://keda.sh/) in the cluster first. Full cloud manuals (AWS / Azure / GCP): [auto-scale.md](https://github.com/aukilabs/reconstruction-server/blob/develop/docs/auto-scale.md).
+Off by default (`keda.enabled: false`). When enabled, the chart creates a KEDA `ScaledObject` that polls DMS `GET /v1/metrics` and scales the StatefulSet. Install [KEDA](https://keda.sh/) in the cluster first. Client setup (AWS / Azure / GCP): [auto-scale.md](https://github.com/aukilabs/reconstruction-server/blob/develop/docs/auto-scale.md).
 
-| Overlay | Use |
-|---------|-----|
-| `values.keda-public.yaml` | Community / public backlog (`mode=public`, no bearer) |
-| `values.keda-dedicated.yaml` | Org-scoped backlog (`mode=dedicated` + `DMS_TOKEN` bearer) |
+Put KEDA settings in the **same** `values.yaml` as the rest of the release:
+
+```yaml
+replicaCount: 0
+
+keda:
+  enabled: true
+  dmsMetricsUrl: https://dms.auki.network/v1/metrics
+  modes:
+    - dedicated
+  minReplicaCount: 0
+  maxReplicaCount: 3
+  metricsTokenSecret:
+    name: reconstruction-server-std-0
+    key: DMS_TOKEN
+```
 
 ```bash
 helm upgrade --install reconstruction-server auki/reconstruction-server \
   -f values.yaml \
-  -f values.keda-dedicated.yaml \
-  --set keda.dmsMetricsUrl=https://dms.auki.network/v1/metrics \
   --namespace <your-namespace>
 ```
 
@@ -192,7 +202,7 @@ Set `replicaCount: 0` (or your warm floor) when KEDA manages scale. If `secretPo
 |-----|---------|-------|
 | `keda.enabled` | `false` | Create ScaledObject / TriggerAuthentication |
 | `keda.dmsMetricsUrl` | `""` | Required when enabled (e.g. `https://dms.auki.network/v1/metrics`) |
-| `keda.modes` | `[]` | `public` and/or `dedicated` |
+| `keda.modes` | `[]` | Client clusters use `dedicated` |
 | `keda.minReplicaCount` / `maxReplicaCount` | `0` / `5` | Scale bounds |
 | `keda.metricsTokenSecret.name` | `""` | Secret with `DMS_TOKEN` for dedicated mode |
 | `keda.metricsToken` | `""` | Inline PAT (chart creates a Secret); prefer Secret ref |
