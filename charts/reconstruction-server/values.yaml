@@ -10,6 +10,7 @@ image:
 
 replicaCount: 0
 
+# Secret pool for per-pod credentials (StatefulSet ordinal -> secret).
 secretPool:
   enabled: false
   size: 0
