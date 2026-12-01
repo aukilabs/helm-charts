@@ -1,5 +1,5 @@
 {{- if .Values.keda.enabled }}
-{{- $dmsUrl := required "keda.dmsMetricsUrl is required when keda.enabled" .Values.keda.dmsMetricsUrl }}
+{{- $dmsUrl := required "keda.dmsMetricsUrl is required when keda.enabled" .Values.keda.dmsMetricsUrl | trimSuffix "?" | trimSuffix "&" }}
 {{- $mode := .Values.keda.mode | default "public" }}
 {{- if and (ne $mode "public") (ne $mode "dedicated") }}
 {{- fail "keda.mode must be public or dedicated" }}
