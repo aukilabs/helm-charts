@@ -11,7 +11,8 @@
 {{- range .Values.keda.statuses }}
 {{- $query = append $query (printf "status=%s" .) }}
 {{- end }}
-{{- $metricsUrl := printf "%s?%s" $dmsUrl (join "&" $query) }}
+{{- $queryString := join "&" $query }}
+{{- $metricsUrl := ternary (printf "%s&%s" $dmsUrl $queryString) (printf "%s?%s" $dmsUrl $queryString) (contains "?" $dmsUrl) }}
 {{- $needsBearer := eq $mode "dedicated" }}
 {{- if and $needsBearer (not .Values.keda.metricsTokenSecret.name) }}
 {{- fail "keda.metricsTokenSecret.name is required when keda.enabled and mode is dedicated (Secret key defaults to DMS_TOKEN)" }}

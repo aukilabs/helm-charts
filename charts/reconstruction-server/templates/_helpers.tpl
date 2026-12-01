@@ -66,6 +66,9 @@ Validate configuration combinations.
 */}}
 {{- define "reconstruction-server.validate" -}}
 {{- $poolSize := int (default 0 .Values.secretPool.size) -}}
+{{- if and .Values.keda.enabled (not .Values.secretPool.enabled) }}
+  {{- fail "secretPool.enabled must be true when keda.enabled is true (each replica needs pool credentials)" }}
+{{- end }}
 {{- if .Values.secretPool.enabled }}
   {{- if lt $poolSize 1 }}
     {{- fail "secretPool.size must be >= 1 when secretPool.enabled is true" }}
@@ -73,9 +76,11 @@ Validate configuration combinations.
   {{- if not .Values.secretPool.namePrefix }}
     {{- fail "secretPool.namePrefix must be set when secretPool.enabled is true" }}
   {{- end }}
-  {{- $replicas := int (default 0 .Values.replicaCount) -}}
-  {{- if gt $replicas $poolSize }}
-    {{- fail "replicaCount cannot exceed secretPool.size when secretPool.enabled is true" }}
+  {{- if not .Values.keda.enabled }}
+    {{- $replicas := int (default 0 .Values.replicaCount) -}}
+    {{- if gt $replicas $poolSize }}
+      {{- fail "replicaCount cannot exceed secretPool.size when secretPool.enabled is true" }}
+    {{- end }}
   {{- end }}
   {{- if .Values.keda.enabled }}
     {{- $maxReplicas := int (default 0 .Values.keda.maxReplicaCount) -}}

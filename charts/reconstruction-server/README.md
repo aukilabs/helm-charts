@@ -204,7 +204,7 @@ helm upgrade --install reconstruction-server auki/reconstruction-server \
 
 | Key | Default | Notes |
 |-----|---------|-------|
-| `keda.enabled` | `false` | Create ScaledObject / TriggerAuthentication |
+| `keda.enabled` | `false` | Create ScaledObject; TriggerAuthentication only when `mode=dedicated`. Requires `secretPool.enabled`. Omits StatefulSet `replicas` so KEDA owns scale. |
 | `keda.dmsMetricsUrl` | `https://dms.auki.network/v1/metrics` | Required when enabled |
 | `keda.mode` | `public` | Exactly one of `public` or `dedicated` |
 | `keda.minReplicaCount` / `maxReplicaCount` | `0` / `0` | Max `0` → use `secretPool.size` when pool enabled |
@@ -323,7 +323,7 @@ monitoring:
 | `securityContext` | map | *(drop ALL, read-only root, non-root user 1000)* | Container security context |
 | `deploymentStrategy.enabled` | bool | `true` | Use explicit update strategy |
 | `deploymentStrategy.type` | string | `Recreate` | StatefulSet update strategy |
-| `keda.enabled` | bool | `false` | Enable KEDA ScaledObject |
+| `keda.enabled` | bool | `false` | Enable KEDA ScaledObject (requires secretPool; omits StatefulSet replicas) |
 | `keda.dmsMetricsUrl` | string | `https://dms.auki.network/v1/metrics` | DMS metrics base URL (required when enabled) |
 | `keda.mode` | string | `public` | Exactly one of `public` or `dedicated` |
 | `keda.minReplicaCount` | int | `0` | KEDA minimum replicas |
