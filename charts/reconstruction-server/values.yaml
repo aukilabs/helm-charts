@@ -8,10 +8,8 @@ image:
   # Overrides the image tag whose default is the chart appVersion.
   tag: ""
 
-# Initial replica count for the StatefulSet.
-replicaCount: 1
+replicaCount: 0
 
-# Secret pool for per-pod credentials (StatefulSet ordinal -> secret).
 secretPool:
   enabled: false
   size: 0
@@ -134,7 +132,7 @@ keda:
     - leased
     - running
   minReplicaCount: 0
-  maxReplicaCount: 5
+  maxReplicaCount: 0
   targetValue: "1"
   activationTargetValue: "0"
   pollingInterval: 30

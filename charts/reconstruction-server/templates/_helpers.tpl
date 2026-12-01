@@ -73,12 +73,15 @@ Validate configuration combinations.
   {{- if not .Values.secretPool.namePrefix }}
     {{- fail "secretPool.namePrefix must be set when secretPool.enabled is true" }}
   {{- end }}
-  {{- $replicas := int (default 1 .Values.replicaCount) -}}
+  {{- $replicas := int (default 0 .Values.replicaCount) -}}
   {{- if gt $replicas $poolSize }}
     {{- fail "replicaCount cannot exceed secretPool.size when secretPool.enabled is true" }}
   {{- end }}
   {{- if .Values.keda.enabled }}
     {{- $maxReplicas := int (default 0 .Values.keda.maxReplicaCount) -}}
+    {{- if and (eq $maxReplicas 0) (gt $poolSize 0) }}
+      {{- $maxReplicas = $poolSize -}}
+    {{- end }}
     {{- if gt $maxReplicas $poolSize }}
       {{- fail "keda.maxReplicaCount cannot exceed secretPool.size when secretPool.enabled is true" }}
     {{- end }}

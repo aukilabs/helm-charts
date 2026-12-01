@@ -28,7 +28,15 @@ spec:
     kind: {{ .Values.keda.scaleTargetRef.kind | default "StatefulSet" }}
     name: {{ .Values.keda.scaleTargetRef.name | default (include "reconstruction-server.fullname" .) }}
   minReplicaCount: {{ .Values.keda.minReplicaCount }}
-  maxReplicaCount: {{ .Values.keda.maxReplicaCount }}
+  {{- $poolSize := int (default 0 .Values.secretPool.size) }}
+  {{- $maxReplicas := int (default 0 .Values.keda.maxReplicaCount) }}
+  {{- if and .Values.secretPool.enabled (gt $poolSize 0) (eq $maxReplicas 0) }}
+  {{- $maxReplicas = $poolSize }}
+  {{- end }}
+  {{- if and .Values.keda.enabled (le $maxReplicas 0) }}
+  {{- fail "keda.maxReplicaCount must be > 0 when keda.enabled (or set secretPool.size and secretPool.enabled so max can default to the pool size)" }}
+  {{- end }}
+  maxReplicaCount: {{ $maxReplicas }}
   pollingInterval: {{ .Values.keda.pollingInterval }}
   cooldownPeriod: {{ .Values.keda.cooldownPeriod }}
   triggers:
