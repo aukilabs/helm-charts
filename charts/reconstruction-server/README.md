@@ -188,13 +188,13 @@ keda:
   dmsMetricsUrl: https://dms.auki.network/v1/metrics
   mode: dedicated
   minReplicaCount: 0
-  maxReplicaCount: 0
+  maxReplicaCount: 3
   metricsTokenSecret:
     name: reconstruction-server-std-0
     key: DMS_TOKEN
 ```
 
-With `secretPool.enabled` and `keda.maxReplicaCount: 0`, max replicas defaults to `secretPool.size` (here 3). Set `maxReplicaCount` explicitly to override (must be ≤ pool size).
+Set `keda.maxReplicaCount` to match `secretPool.size` (must be ≤ pool size). If max is left at `0` while the pool is enabled, the chart falls back to `secretPool.size`.
 
 ```bash
 helm upgrade --install reconstruction-server auki/reconstruction-server \
