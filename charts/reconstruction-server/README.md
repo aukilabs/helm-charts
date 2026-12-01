@@ -6,8 +6,8 @@ The Reconstruction Server runs local and global refinement pipelines for scene r
 
 | Field | Value |
 |-------|-------|
-| Chart Version | 0.3.1 |
-| App Version | 0.3.1 |
+| Chart Version | 0.5.0 |
+| App Version | 0.4.1 |
 | Type | Application |
 | Image | `aukilabs/reconstruction-node` |
 
@@ -169,6 +169,34 @@ secretPool:
 
 This expects secrets named `recon-prod-0`, `recon-prod-1`, etc.
 
+## Optional KEDA autoscaling
+
+Off by default (`keda.enabled: false`). When enabled, the chart creates a KEDA `ScaledObject` that polls DMS `GET /v1/metrics` and scales the StatefulSet. Install [KEDA](https://keda.sh/) in the cluster first. Full cloud manuals (AWS / Azure / GCP): [auto-scale.md](https://github.com/aukilabs/reconstruction-server/blob/develop/docs/auto-scale.md).
+
+| Overlay | Use |
+|---------|-----|
+| `values.keda-public.yaml` | Community / public backlog (`mode=public`, no bearer) |
+| `values.keda-dedicated.yaml` | Org-scoped backlog (`mode=dedicated` + `DMS_TOKEN` bearer) |
+
+```bash
+helm upgrade --install reconstruction-server auki/reconstruction-server \
+  -f values.yaml \
+  -f values.keda-dedicated.yaml \
+  --set keda.dmsMetricsUrl=https://dms.auki.network/v1/metrics \
+  --namespace <your-namespace>
+```
+
+Set `replicaCount: 0` (or your warm floor) when KEDA manages scale. If `secretPool` is enabled, `secretPool.size` must be ≥ `keda.maxReplicaCount`.
+
+| Key | Default | Notes |
+|-----|---------|-------|
+| `keda.enabled` | `false` | Create ScaledObject / TriggerAuthentication |
+| `keda.dmsMetricsUrl` | `""` | Required when enabled (e.g. `https://dms.auki.network/v1/metrics`) |
+| `keda.modes` | `[]` | `public` and/or `dedicated` |
+| `keda.minReplicaCount` / `maxReplicaCount` | `0` / `5` | Scale bounds |
+| `keda.metricsTokenSecret.name` | `""` | Secret with `DMS_TOKEN` for dedicated mode |
+| `keda.metricsToken` | `""` | Inline PAT (chart creates a Secret); prefer Secret ref |
+
 ## Other Configuration
 
 ### Extra Environment Variables
@@ -280,3 +308,10 @@ monitoring:
 | `securityContext` | map | *(drop ALL, read-only root, non-root user 1000)* | Container security context |
 | `deploymentStrategy.enabled` | bool | `true` | Use explicit update strategy |
 | `deploymentStrategy.type` | string | `Recreate` | StatefulSet update strategy |
+| `keda.enabled` | bool | `false` | Enable KEDA ScaledObject |
+| `keda.dmsMetricsUrl` | string | `""` | DMS metrics base URL (required when enabled) |
+| `keda.modes` | list | `[]` | `public` and/or `dedicated` |
+| `keda.minReplicaCount` | int | `0` | KEDA minimum replicas |
+| `keda.maxReplicaCount` | int | `5` | KEDA maximum replicas |
+| `keda.metricsTokenSecret.name` | string | `""` | Existing Secret with org SA PAT |
+| `keda.metricsToken` | string | `""` | Inline PAT (creates a chart Secret) |

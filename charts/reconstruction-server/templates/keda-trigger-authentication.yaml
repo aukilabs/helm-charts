@@ -1,0 +1,19 @@
+{{- if and .Values.keda.enabled (or .Values.keda.metricsToken .Values.keda.metricsTokenSecret.name) }}
+{{- $tokenSecretName := .Values.keda.metricsTokenSecret.name }}
+{{- if .Values.keda.metricsToken }}
+{{- $tokenSecretName = printf "%s-dms-task-metrics-token" (include "reconstruction-server.fullname" .) }}
+{{- else }}
+{{- $tokenSecretName = required "keda.metricsToken or keda.metricsTokenSecret.name is required for bearer auth" $tokenSecretName }}
+{{- end }}
+apiVersion: keda.sh/v1alpha1
+kind: TriggerAuthentication
+metadata:
+  name: {{ include "reconstruction-server.fullname" . }}-dms-task-metrics
+  labels:
+    {{- include "reconstruction-server.labels" . | nindent 4 }}
+spec:
+  secretTargetRef:
+    - parameter: token
+      name: {{ $tokenSecretName }}
+      key: {{ .Values.keda.metricsTokenSecret.key | default "DMS_TOKEN" }}
+{{- end }}

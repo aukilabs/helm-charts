@@ -77,5 +77,11 @@ Validate configuration combinations.
   {{- if gt $replicas $poolSize }}
     {{- fail "replicaCount cannot exceed secretPool.size when secretPool.enabled is true" }}
   {{- end }}
+  {{- if .Values.keda.enabled }}
+    {{- $maxReplicas := int (default 0 .Values.keda.maxReplicaCount) -}}
+    {{- if gt $maxReplicas $poolSize }}
+      {{- fail "keda.maxReplicaCount cannot exceed secretPool.size when secretPool.enabled is true" }}
+    {{- end }}
+  {{- end }}
 {{- end }}
 {{- end }}
