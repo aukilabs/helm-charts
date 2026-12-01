@@ -181,8 +181,7 @@ replicaCount: 0
 keda:
   enabled: true
   dmsMetricsUrl: https://dms.auki.network/v1/metrics
-  modes:
-    - dedicated
+  mode: dedicated
   minReplicaCount: 0
   maxReplicaCount: 3
   metricsTokenSecret:
@@ -202,7 +201,7 @@ Set `replicaCount: 0` (or your warm floor) when KEDA manages scale. If `secretPo
 |-----|---------|-------|
 | `keda.enabled` | `false` | Create ScaledObject / TriggerAuthentication |
 | `keda.dmsMetricsUrl` | `""` | Required when enabled (e.g. `https://dms.auki.network/v1/metrics`) |
-| `keda.modes` | `[]` | Client clusters use `dedicated` |
+| `keda.mode` | `""` | Exactly one of `public` or `dedicated` |
 | `keda.minReplicaCount` / `maxReplicaCount` | `0` / `5` | Scale bounds |
 | `keda.metricsTokenSecret.name` | `""` | Secret with `DMS_TOKEN` for dedicated mode |
 | `keda.metricsToken` | `""` | Inline PAT (chart creates a Secret); prefer Secret ref |
@@ -320,7 +319,7 @@ monitoring:
 | `deploymentStrategy.type` | string | `Recreate` | StatefulSet update strategy |
 | `keda.enabled` | bool | `false` | Enable KEDA ScaledObject |
 | `keda.dmsMetricsUrl` | string | `""` | DMS metrics base URL (required when enabled) |
-| `keda.modes` | list | `[]` | `public` and/or `dedicated` |
+| `keda.mode` | string | `""` | Exactly one of `public` or `dedicated` |
 | `keda.minReplicaCount` | int | `0` | KEDA minimum replicas |
 | `keda.maxReplicaCount` | int | `5` | KEDA maximum replicas |
 | `keda.metricsTokenSecret.name` | string | `""` | Existing Secret with org SA PAT |
