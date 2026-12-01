@@ -124,8 +124,8 @@ deploymentStrategy:
 
 keda:
   enabled: false
-  dmsMetricsUrl: ""
-  mode: ""
+  dmsMetricsUrl: https://dms.auki.network/v1/metrics
+  mode: public
   taskTypes:
     - /reconstruction/local-refinement/v1
     - /reconstruction/global-refinement/v1
@@ -143,7 +143,6 @@ keda:
     apiVersion: apps/v1
     kind: StatefulSet
     name: ""
-  metricsToken: ""
   metricsTokenSecret:
     name: ""
     key: DMS_TOKEN

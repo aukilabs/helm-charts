@@ -1,6 +1,6 @@
 {{- if .Values.keda.enabled }}
 {{- $dmsUrl := required "keda.dmsMetricsUrl is required when keda.enabled" .Values.keda.dmsMetricsUrl }}
-{{- $mode := required "keda.mode must be set when keda.enabled (public or dedicated)" .Values.keda.mode }}
+{{- $mode := .Values.keda.mode | default "public" }}
 {{- if and (ne $mode "public") (ne $mode "dedicated") }}
 {{- fail "keda.mode must be public or dedicated" }}
 {{- end }}
@@ -13,9 +13,8 @@
 {{- end }}
 {{- $metricsUrl := printf "%s?%s" $dmsUrl (join "&" $query) }}
 {{- $needsBearer := eq $mode "dedicated" }}
-{{- $useBearer := or $needsBearer .Values.keda.metricsToken .Values.keda.metricsTokenSecret.name }}
-{{- if and $needsBearer (not .Values.keda.metricsToken) (not .Values.keda.metricsTokenSecret.name) }}
-{{- fail "keda.metricsTokenSecret.name (key DMS_TOKEN) or keda.metricsToken is required when mode is dedicated" }}
+{{- if and $needsBearer (not .Values.keda.metricsTokenSecret.name) }}
+{{- fail "keda.metricsTokenSecret.name is required when keda.enabled and mode is dedicated (Secret key defaults to DMS_TOKEN)" }}
 {{- end }}
 apiVersion: keda.sh/v1alpha1
 kind: ScaledObject
@@ -40,10 +39,10 @@ spec:
         valueLocation: dms_tasks_scale
         targetValue: {{ .Values.keda.targetValue | quote }}
         activationTargetValue: {{ .Values.keda.activationTargetValue | quote }}
-        {{- if $useBearer }}
+        {{- if $needsBearer }}
         authMode: bearer
         {{- end }}
-      {{- if $useBearer }}
+      {{- if $needsBearer }}
       authenticationRef:
         name: {{ include "reconstruction-server.fullname" . }}-dms-task-metrics
       {{- end }}
