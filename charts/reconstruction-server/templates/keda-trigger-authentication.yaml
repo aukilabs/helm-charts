@@ -1,0 +1,14 @@
+{{- if and .Values.keda.enabled (eq (.Values.keda.mode | default "public") "dedicated") }}
+{{- $tokenSecretName := required "keda.metricsTokenSecret.name is required when mode is dedicated" .Values.keda.metricsTokenSecret.name }}
+apiVersion: keda.sh/v1alpha1
+kind: TriggerAuthentication
+metadata:
+  name: {{ include "reconstruction-server.fullname" . }}-dms-task-metrics
+  labels:
+    {{- include "reconstruction-server.labels" . | nindent 4 }}
+spec:
+  secretTargetRef:
+    - parameter: token
+      name: {{ $tokenSecretName }}
+      key: {{ .Values.keda.metricsTokenSecret.key | default "DMS_TOKEN" }}
+{{- end }}

@@ -6,8 +6,8 @@ The Reconstruction Server runs local and global refinement pipelines for scene r
 
 | Field | Value |
 |-------|-------|
-| Chart Version | 0.3.1 |
-| App Version | 0.3.1 |
+| Chart Version | 0.5.0 |
+| App Version | 0.4.1 |
 | Type | Application |
 | Image | `aukilabs/reconstruction-node` |
 
@@ -129,13 +129,16 @@ The chart enforces the following at render time (template-level validation):
 |------|-------|
 | `secretPool.enabled` requires `secretPool.size >= 1` | `secretPool.size must be >= 1 when secretPool.enabled is true` |
 | `secretPool.enabled` requires `secretPool.namePrefix` to be set | `secretPool.namePrefix must be set when secretPool.enabled is true` |
-| `replicaCount` must not exceed `secretPool.size` | `replicaCount cannot exceed secretPool.size when secretPool.enabled is true` |
+| `replicaCount` must not exceed `secretPool.size` (when KEDA is off) | `replicaCount cannot exceed secretPool.size when secretPool.enabled is true` |
+| `keda.enabled` requires `secretPool.enabled` | `secretPool.enabled must be true when keda.enabled is true` |
+| `keda.maxReplicaCount` must not exceed `secretPool.size` | `keda.maxReplicaCount cannot exceed secretPool.size when secretPool.enabled is true` |
+| `keda.maxReplicaCount` must be > 0 (or pool size when max is `0`) | `keda.maxReplicaCount must be > 0 when keda.enabled` |
 
 If a pod starts and its ordinal subdirectory is missing from the mount, the entrypoint script logs an error and exits with code 1.
 
 ### Scaling Up
 
-To add more replicas:
+**Without KEDA** (`keda.enabled: false`): raise `replicaCount` and `secretPool.size` together.
 
 1. Create the additional secret(s) first:
    ```bash
@@ -154,7 +157,9 @@ To add more replicas:
    helm upgrade reconstruction-server auki/reconstruction-server -f values.yaml
    ```
 
-> **Important:** Always create the Kubernetes Secret *before* bumping `secretPool.size` and `replicaCount`. The secret must already exist when the pod starts, or the projected volume will fail to mount.
+**With KEDA** (`keda.enabled: true`): StatefulSet `replicas` is omitted — KEDA owns scale. Raise `secretPool.size` and `keda.maxReplicaCount` (keep them equal). Changing `replicaCount` has no effect while KEDA is enabled.
+
+> **Important:** Always create the Kubernetes Secret *before* bumping `secretPool.size` (and `replicaCount` when KEDA is off). The secret must already exist when the pod starts, or the projected volume will fail to mount.
 
 ### Custom Name Prefix
 
@@ -168,6 +173,53 @@ secretPool:
 ```
 
 This expects secrets named `recon-prod-0`, `recon-prod-1`, etc.
+
+## Optional KEDA autoscaling
+
+Off by default (`keda.enabled: false`). When enabled, the chart creates a KEDA `ScaledObject` that polls DMS `GET /v1/metrics` and scales the StatefulSet. Install [KEDA](https://keda.sh/) in the cluster first. Client setup (AWS / Azure / GCP): [auto-scale.md](https://github.com/aukilabs/reconstruction-server/blob/develop/docs/auto-scale.md).
+
+Put KEDA settings in the **same** `values.yaml` as the rest of the release:
+
+```yaml
+replicaCount: 0
+
+secretPool:
+  enabled: true
+  size: 3
+  namePrefix: reconstruction-server-std-
+
+keda:
+  enabled: true
+  dmsMetricsUrl: https://dms.auki.network/v1/metrics
+  mode: dedicated
+  minReplicaCount: 0
+  maxReplicaCount: 3
+  metricsTokenSecret:
+    name: reconstruction-server-dms-token
+    key: DMS_TOKEN
+```
+
+Create `reconstruction-server-dms-token` (or your chosen name) with the org SA PAT under `DMS_TOKEN`. Do not point `metricsTokenSecret` at a per-ordinal pool secret (`REG_SECRET` / `SECP256K1_PRIVHEX`) unless that same Secret also holds the PAT.
+
+For **public** mode, omit `metricsTokenSecret` and set `mode: public`.
+
+Set `keda.maxReplicaCount` to match `secretPool.size` (must be ≤ pool size). If max is left at `0` while the pool is enabled, the chart falls back to `secretPool.size`.
+
+```bash
+helm upgrade --install reconstruction-server auki/reconstruction-server \
+  -f values.yaml \
+  --namespace <your-namespace>
+```
+
+| Key | Default | Notes |
+|-----|---------|-------|
+| `keda.enabled` | `false` | Create ScaledObject; TriggerAuthentication only when `mode=dedicated`. Requires `secretPool.enabled`. Omits StatefulSet `replicas` so KEDA owns scale. |
+| `keda.dmsMetricsUrl` | `https://dms.auki.network/v1/metrics` | Required when enabled |
+| `keda.mode` | `public` | Exactly one of `public` or `dedicated` |
+| `keda.minReplicaCount` / `maxReplicaCount` | `0` / `0` | Max `0` → use `secretPool.size` when pool enabled |
+| `keda.metricsTokenSecret.name` | `""` | **Required** when `mode=dedicated` — existing Secret holding the org SA PAT |
+| `keda.metricsTokenSecret.key` | `DMS_TOKEN` | Key inside that Secret |
+| `keda.scaleTargetRef.name` | `""` | Empty → chart fullname (this release’s StatefulSet) |
 
 ## Other Configuration
 
@@ -254,9 +306,9 @@ monitoring:
 | `image.tag` | string | `""` (defaults to `v<appVersion>`) | Container image tag |
 | `image.pullPolicy` | string | `IfNotPresent` | Image pull policy |
 | `imagePullSecrets` | list | `[]` | Docker registry pull secrets |
-| `replicaCount` | int | `1` | Number of StatefulSet replicas |
+| `replicaCount` | int | `0` | StatefulSet replicas when KEDA is off (ignored when `keda.enabled`) |
 | `secretPool.enabled` | bool | `false` | Enable per-pod secret pool |
-| `secretPool.size` | int | `0` | Number of secrets in the pool (must be ≥ `replicaCount`) |
+| `secretPool.size` | int | `0` | Number of secrets in the pool (must be ≥ `replicaCount` / KEDA max) |
 | `secretPool.namePrefix` | string | `reconstruction-server-std-` | Prefix for secret names (`<prefix><ordinal>`) |
 | `secretPool.mountPath` | string | `/var/run/reconstruction-server-secrets` | Mount path for projected secrets |
 | `extraEnvMap` | map | `{}` | Extra non-secret env vars (key → value) |
@@ -280,3 +332,17 @@ monitoring:
 | `securityContext` | map | *(drop ALL, read-only root, non-root user 1000)* | Container security context |
 | `deploymentStrategy.enabled` | bool | `true` | Use explicit update strategy |
 | `deploymentStrategy.type` | string | `Recreate` | StatefulSet update strategy |
+| `keda.enabled` | bool | `false` | Enable KEDA ScaledObject (requires secretPool; omits StatefulSet replicas) |
+| `keda.dmsMetricsUrl` | string | `https://dms.auki.network/v1/metrics` | DMS metrics base URL (required when enabled) |
+| `keda.mode` | string | `public` | Exactly one of `public` or `dedicated` |
+| `keda.taskTypes` | list | refinement capabilities | Query `task_types` sent to DMS |
+| `keda.statuses` | list | `queued`, `leased`, `running` | Query `status` values sent to DMS |
+| `keda.minReplicaCount` | int | `0` | KEDA minimum replicas |
+| `keda.maxReplicaCount` | int | `0` | KEDA max; `0` with secret pool → `secretPool.size` |
+| `keda.targetValue` | string | `"1"` | metrics-api targetValue |
+| `keda.activationTargetValue` | string | `"0"` | metrics-api activationTargetValue |
+| `keda.pollingInterval` | int | `30` | Seconds between metric polls |
+| `keda.cooldownPeriod` | int | `300` | Seconds before scale-to-min |
+| `keda.metricsTokenSecret.name` | string | `""` | Required when dedicated: Secret with org SA PAT |
+| `keda.metricsTokenSecret.key` | string | `DMS_TOKEN` | Key in that Secret |
+| `keda.scaleTargetRef.name` | string | `""` | Empty → release StatefulSet fullname |

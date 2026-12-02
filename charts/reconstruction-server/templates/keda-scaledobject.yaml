@@ -1,0 +1,58 @@
+{{- if .Values.keda.enabled }}
+{{- $dmsUrl := required "keda.dmsMetricsUrl is required when keda.enabled" .Values.keda.dmsMetricsUrl | trimSuffix "?" | trimSuffix "&" }}
+{{- $mode := .Values.keda.mode | default "public" }}
+{{- if and (ne $mode "public") (ne $mode "dedicated") }}
+{{- fail "keda.mode must be public or dedicated" }}
+{{- end }}
+{{- $query := list (printf "mode=%s" $mode) }}
+{{- range .Values.keda.taskTypes }}
+{{- $query = append $query (printf "task_types=%s" (. | urlquery)) }}
+{{- end }}
+{{- range .Values.keda.statuses }}
+{{- $query = append $query (printf "status=%s" .) }}
+{{- end }}
+{{- $queryString := join "&" $query }}
+{{- $metricsUrl := ternary (printf "%s&%s" $dmsUrl $queryString) (printf "%s?%s" $dmsUrl $queryString) (contains "?" $dmsUrl) }}
+{{- $needsBearer := eq $mode "dedicated" }}
+{{- if and $needsBearer (not .Values.keda.metricsTokenSecret.name) }}
+{{- fail "keda.metricsTokenSecret.name is required when keda.enabled and mode is dedicated (Secret key defaults to DMS_TOKEN)" }}
+{{- end }}
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: {{ include "reconstruction-server.fullname" . }}-recon
+  labels:
+    {{- include "reconstruction-server.labels" . | nindent 4 }}
+spec:
+  scaleTargetRef:
+    apiVersion: {{ .Values.keda.scaleTargetRef.apiVersion | default "apps/v1" }}
+    kind: {{ .Values.keda.scaleTargetRef.kind | default "StatefulSet" }}
+    name: {{ .Values.keda.scaleTargetRef.name | default (include "reconstruction-server.fullname" .) }}
+  minReplicaCount: {{ .Values.keda.minReplicaCount }}
+  {{- $poolSize := int (default 0 .Values.secretPool.size) }}
+  {{- $maxReplicas := int (default 0 .Values.keda.maxReplicaCount) }}
+  {{- if and .Values.secretPool.enabled (gt $poolSize 0) (eq $maxReplicas 0) }}
+  {{- $maxReplicas = $poolSize }}
+  {{- end }}
+  {{- if and .Values.keda.enabled (le $maxReplicas 0) }}
+  {{- fail "keda.maxReplicaCount must be > 0 when keda.enabled (or set secretPool.size and secretPool.enabled so max can default to the pool size)" }}
+  {{- end }}
+  maxReplicaCount: {{ $maxReplicas }}
+  pollingInterval: {{ .Values.keda.pollingInterval }}
+  cooldownPeriod: {{ .Values.keda.cooldownPeriod }}
+  triggers:
+    - type: metrics-api
+      metadata:
+        url: {{ $metricsUrl | quote }}
+        format: prometheus
+        valueLocation: dms_tasks_scale
+        targetValue: {{ .Values.keda.targetValue | quote }}
+        activationTargetValue: {{ .Values.keda.activationTargetValue | quote }}
+        {{- if $needsBearer }}
+        authMode: bearer
+        {{- end }}
+      {{- if $needsBearer }}
+      authenticationRef:
+        name: {{ include "reconstruction-server.fullname" . }}-dms-task-metrics
+      {{- end }}
+{{- end }}
