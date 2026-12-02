@@ -463,6 +463,19 @@ entries:
   reconstruction-server:
   - apiVersion: v2
     appVersion: 0.4.1
+    created: "2026-12-02T02:23:56.815289825Z"
+    description: The Reconstruction Server runs local and global refinement pipelines
+      for scene reconstruction, pose refinement and more.
+    digest: fa74f487b2e8472f19b8c3ff9c1985a4a54c4c3fb60a6a805a873868dc3ce328
+    maintainers:
+    - name: dataviruset
+    name: reconstruction-server
+    type: application
+    urls:
+    - https://github.com/aukilabs/helm-charts/releases/download/reconstruction-server-0.5.0/reconstruction-server-0.5.0.tgz
+    version: 0.5.0
+  - apiVersion: v2
+    appVersion: 0.4.1
     created: "2026-09-10T05:47:41.980984663Z"
     description: The Reconstruction Server runs local and global refinement pipelines
       for scene reconstruction, pose refinement and more.
@@ -631,4 +644,4 @@ entries:
     urls:
     - https://github.com/aukilabs/helm-charts/releases/download/splatter-server-0.1.0/splatter-server-0.1.0.tgz
     version: 0.1.0
-generated: "2026-11-05T06:22:10.343487345Z"
+generated: "2026-12-02T02:23:56.815363866Z"
