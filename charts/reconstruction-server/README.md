@@ -157,7 +157,9 @@ If a pod starts and its ordinal subdirectory is missing from the mount, the entr
    helm upgrade reconstruction-server auki/reconstruction-server -f values.yaml
    ```
 
-**With KEDA** (`keda.enabled: true`): StatefulSet `replicas` is omitted — KEDA owns scale. Raise `secretPool.size` and `keda.maxReplicaCount` (keep them equal). Changing `replicaCount` has no effect while KEDA is enabled.
+**With KEDA** (`keda.enabled: true`): StatefulSet `replicas` is set to `keda.minReplicaCount` (initial / Helm desired). KEDA patches live scale at runtime. Raise `secretPool.size` and `keda.maxReplicaCount` (keep them equal). Changing `replicaCount` has no effect while KEDA is enabled.
+
+If you deploy with Argo CD, ignore `/spec/replicas` on the StatefulSet and set sync option `RespectIgnoreDifferences=true` so syncs do not overwrite KEDA’s scale.
 
 > **Important:** Always create the Kubernetes Secret *before* bumping `secretPool.size` (and `replicaCount` when KEDA is off). The secret must already exist when the pod starts, or the projected volume will fail to mount.
 
@@ -213,7 +215,7 @@ helm upgrade --install reconstruction-server auki/reconstruction-server \
 
 | Key | Default | Notes |
 |-----|---------|-------|
-| `keda.enabled` | `false` | Create ScaledObject; TriggerAuthentication only when `mode=dedicated`. Requires `secretPool.enabled`. Omits StatefulSet `replicas` so KEDA owns scale. |
+| `keda.enabled` | `false` | Create ScaledObject; TriggerAuthentication only when `mode=dedicated`. Requires `secretPool.enabled`. Sets StatefulSet `replicas` to `minReplicaCount`; KEDA owns live scale. |
 | `keda.dmsMetricsUrl` | `https://dms.auki.network/v1/metrics` | Required when enabled |
 | `keda.mode` | `public` | Exactly one of `public` or `dedicated` |
 | `keda.minReplicaCount` / `maxReplicaCount` | `0` / `0` | Max `0` → use `secretPool.size` when pool enabled |
@@ -306,7 +308,7 @@ monitoring:
 | `image.tag` | string | `""` (defaults to `v<appVersion>`) | Container image tag |
 | `image.pullPolicy` | string | `IfNotPresent` | Image pull policy |
 | `imagePullSecrets` | list | `[]` | Docker registry pull secrets |
-| `replicaCount` | int | `0` | StatefulSet replicas when KEDA is off (ignored when `keda.enabled`) |
+| `replicaCount` | int | `0` | StatefulSet replicas when KEDA is off (ignored when `keda.enabled`; then `keda.minReplicaCount` is used) |
 | `secretPool.enabled` | bool | `false` | Enable per-pod secret pool |
 | `secretPool.size` | int | `0` | Number of secrets in the pool (must be ≥ `replicaCount` / KEDA max) |
 | `secretPool.namePrefix` | string | `reconstruction-server-std-` | Prefix for secret names (`<prefix><ordinal>`) |
@@ -332,7 +334,7 @@ monitoring:
 | `securityContext` | map | *(drop ALL, read-only root, non-root user 1000)* | Container security context |
 | `deploymentStrategy.enabled` | bool | `true` | Use explicit update strategy |
 | `deploymentStrategy.type` | string | `Recreate` | StatefulSet update strategy |
-| `keda.enabled` | bool | `false` | Enable KEDA ScaledObject (requires secretPool; omits StatefulSet replicas) |
+| `keda.enabled` | bool | `false` | Enable KEDA ScaledObject (requires secretPool; STS `replicas` = `minReplicaCount`) |
 | `keda.dmsMetricsUrl` | string | `https://dms.auki.network/v1/metrics` | DMS metrics base URL (required when enabled) |
 | `keda.mode` | string | `public` | Exactly one of `public` or `dedicated` |
 | `keda.taskTypes` | list | refinement capabilities | Query `task_types` sent to DMS |

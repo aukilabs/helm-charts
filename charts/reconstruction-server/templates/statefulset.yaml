@@ -7,7 +7,9 @@ metadata:
     {{- include "reconstruction-server.labels" . | nindent 4 }}
 spec:
   serviceName: {{ include "reconstruction-server.fullname" . }}
-  {{- if not .Values.keda.enabled }}
+  {{- if .Values.keda.enabled }}
+  replicas: {{ .Values.keda.minReplicaCount | default 0 }}
+  {{- else }}
   replicas: {{ .Values.replicaCount | default 0 }}
   {{- end }}
   selector:
