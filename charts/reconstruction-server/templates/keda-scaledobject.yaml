@@ -5,6 +5,13 @@
 {{- fail "keda.mode must be public or dedicated" }}
 {{- end }}
 {{- $query := list (printf "mode=%s" $mode) }}
+{{- $includeSameOrgPublic := .Values.keda.includeSameOrgPublic | default false }}
+{{- if and $includeSameOrgPublic (ne $mode "dedicated") }}
+{{- fail "keda.includeSameOrgPublic requires keda.mode=dedicated" }}
+{{- end }}
+{{- if $includeSameOrgPublic }}
+{{- $query = append $query "include_same_org_public=true" }}
+{{- end }}
 {{- range .Values.keda.taskTypes }}
 {{- $query = append $query (printf "task_types=%s" (. | urlquery)) }}
 {{- end }}

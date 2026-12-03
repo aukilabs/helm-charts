@@ -125,6 +125,8 @@ keda:
   enabled: false
   dmsMetricsUrl: https://dms.auki.network/v1/metrics
   mode: public
+  # When mode=dedicated: also scale on same-org public DMS backlog (claim fallback).
+  includeSameOrgPublic: false
   taskTypes:
     - /reconstruction/local-refinement/v1
     - /reconstruction/global-refinement/v1
