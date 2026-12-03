@@ -218,7 +218,6 @@ helm upgrade --install reconstruction-server auki/reconstruction-server \
 | `keda.enabled` | `false` | Create ScaledObject; TriggerAuthentication only when `mode=dedicated`. Requires `secretPool.enabled`. Sets StatefulSet `replicas` to `minReplicaCount`; KEDA owns live scale. |
 | `keda.dmsMetricsUrl` | `https://dms.auki.network/v1/metrics` | Required when enabled |
 | `keda.mode` | `public` | Exactly one of `public` or `dedicated` |
-| `keda.includeSameOrgPublic` | `false` | Dedicated only: also scale on same-org public DMS backlog |
 | `keda.minReplicaCount` / `maxReplicaCount` | `0` / `0` | Max `0` → use `secretPool.size` when pool enabled |
 | `keda.metricsTokenSecret.name` | `""` | **Required** when `mode=dedicated` — existing Secret holding the org SA PAT |
 | `keda.metricsTokenSecret.key` | `DMS_TOKEN` | Key inside that Secret |
@@ -338,7 +337,6 @@ monitoring:
 | `keda.enabled` | bool | `false` | Enable KEDA ScaledObject (requires secretPool; STS `replicas` = `minReplicaCount`) |
 | `keda.dmsMetricsUrl` | string | `https://dms.auki.network/v1/metrics` | DMS metrics base URL (required when enabled) |
 | `keda.mode` | string | `public` | Exactly one of `public` or `dedicated` |
-| `keda.includeSameOrgPublic` | bool | `false` | Dedicated only: DMS `include_same_org_public=true` |
 | `keda.taskTypes` | list | refinement capabilities | Query `task_types` sent to DMS |
 | `keda.statuses` | list | `queued`, `leased`, `running` | Query `status` values sent to DMS |
 | `keda.minReplicaCount` | int | `0` | KEDA minimum replicas |
