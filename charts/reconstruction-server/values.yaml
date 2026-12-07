@@ -10,6 +10,9 @@ image:
 
 replicaCount: 0
 
+# Initialize the service user's writable Torch Hub cache before starting the node.
+initializeTorchCache: false
+
 # Secret pool for per-pod credentials (StatefulSet ordinal -> secret).
 secretPool:
   enabled: false

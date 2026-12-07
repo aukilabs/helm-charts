@@ -31,6 +31,27 @@ spec:
       serviceAccountName: {{ include "reconstruction-server.serviceAccountName" . }}
       securityContext:
         {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      {{- if .Values.initializeTorchCache }}
+      initContainers:
+        - name: initialize-torch-cache
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default (print "v" .Chart.AppVersion) }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          securityContext:
+            {{- toYaml .Values.securityContext | nindent 12 }}
+          command: ["/bin/sh", "-ec"]
+          args:
+            - |
+              source=/home/reconstruction-server/.cache/torch/hub
+              target=/writable-home/.cache/torch/hub
+              mkdir -p "$target"
+              if [ -d "$source/checkpoints" ]; then
+                cp -R "$source/checkpoints" "$target/"
+              fi
+              printf '%s\n' gmberton_EigenPlaces gmberton_cosplace > "$target/trusted_list"
+          volumeMounts:
+            - name: home
+              mountPath: /writable-home
+      {{- end }}
       containers:
         - name: {{ .Chart.Name }}
           securityContext:
